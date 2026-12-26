@@ -626,6 +626,7 @@
 
   <script>
     const DEFAULT_SHARE_URL = 'https://alimohammadd223-cell.github.io/challenge/';
+    const OFFICIAL_HANDLE = '@NOCTISw8ez';
 
     // بديل SVG أنيق لصورة المطور عند تعذر التحميل
     function handleAvatarFallback(imgEl) {
@@ -1307,11 +1308,12 @@
       return DEFAULT_SHARE_URL;
     }
 
-    function buildTweetTextOnly() {
+        function buildTweetTextOnly() {
       if (!lastResult) return '';
-      const raw = `نبض التحدي | NOCTIS\nسجلت ${lastResult.shareScore} في تحدي "${lastResult.modeTitle}"\n${lastResult.grid}\n${lastResult.rank} (${lastResult.percentile})`;
+      const raw = `نبض التحدي | NOCTIS (${OFFICIAL_HANDLE})\nسجلت ${lastResult.shareScore} في تحدي "${lastResult.modeTitle}"\n${lastResult.grid}\n${lastResult.rank} (${lastResult.percentile})`;
       return stripAnyUrls(raw);
     }
+
 
     function updateSharePreview() {
       if (!lastResult) return;
