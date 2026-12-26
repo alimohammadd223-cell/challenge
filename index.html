@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>نبض التحدي | NOCTIS</title>
+  <!-- خطوط عربية فاخرة: Cairo للواجهات و Amiri للعناوين -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+            serif: ['Amiri', 'serif'],
+          },
+          animation: {
+            'shake': 'shake 0.35s cubic-bezier(.36,.07,.19,.97) both',
+            'pop': 'pop 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+            'float': 'float 6s ease-in-out infinite',
+          },
+          keyframes: {
+            shake: {
+              '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+              '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+              '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+              '40%, 60%': { transform: 'translate3d(6px, 0, 0)' },
+            },
+            pop: {
+              '0%': { transform: 'scale(0.95)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0px)' },
+              '50%': { transform: 'translateY(-6px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #060913;
+      color: #f1f5f9;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass-card {
+      background: rgba(11, 17, 32, 0.76);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 22px 55px -15px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-btn {
+      background: rgba(20, 30, 52, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .glass-btn:hover {
+      background: rgba(30, 45, 75, 0.9);
+      border-color: rgba(56, 189, 248, 0.5);
+      transform: translateY(-2px);
+    }
+    .glass-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    .glow-sky { box-shadow: 0 0 32px -6px rgba(56, 189, 248, 0.42); }
+    .glow-emerald { box-shadow: 0 0 35px -5px rgba(16, 185, 129, 0.5); }
+    .glow-amber { box-shadow: 0 0 30px -5px rgba(245, 158, 11, 0.4); }
+
+    .memory-tile { transition: all 0.15s ease; }
+    .memory-tile.active-glow {
+      background: linear-gradient(135deg, #38bdf8, #818cf8) !important;
+      border-color: #e0f2fe !important;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.6);
+      transform: scale(0.96);
+    }
+    .memory-tile.success-glow {
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      border-color: #6ee7b7 !important;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.7);
+    }
+    .memory-tile.error-glow {
+      background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+      border-color: #fca5a5 !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.7);
+    }
+
+    .num-tile { transition: all 0.12s cubic-bezier(0.16, 1, 0.3, 1); }
+    .num-tile.done {
+      background: rgba(16, 185, 129, 0.14) !important;
+      border-color: rgba(16, 185, 129, 0.35) !important;
+      color: rgba(110, 231, 183, 0.5) !important;
+      transform: scale(0.92);
+    }
+
+    #toast { transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 10px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 10px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- خلفية النجوم الليلية الهادئة -->
+  <canvas id="starfieldCanvas" class="fixed inset-0 w-full h-full pointer-events-none -z-20"></canvas>
+  <!-- كانفس الاحتفال عند الأرقام القياسية -->
+  <canvas id="confettiCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- توهجات ليلية ناعمة -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none -z-10">
+    <div class="absolute -top-40 left-1/4 w-[28rem] h-[28rem] bg-sky-500/12 rounded-full blur-[130px]"></div>
+    <div class="absolute top-1/3 -right-32 w-96 h-96 bg-indigo-500/14 rounded-full blur-[130px]"></div>
+    <div class="absolute -bottom-32 left-10 w-80 h-80 bg-cyan-500/10 rounded-full blur-[120px]"></div>
+  </div>
+
+  <!-- شريط التحدي المباشر عند فتح رابط منافس -->
+  <div id="challengerBanner" class="hidden w-full bg-gradient-to-l from-indigo-600/90 via-sky-600/90 to-indigo-600/90 border-b border-sky-300/30 px-4 py-2.5 text-center z-30 shadow-lg">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm font-extrabold text-white">
+      <svg class="w-4 h-4 text-amber-300 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2c.5 3.5 3 5.5 4.5 7.5 1.7 2.2 2.5 4.3 2.5 6.5a7 7 0 1 1-14 0c0-2.5 1.2-4.8 3-6.8.3 1.3 1 2.3 2 2.8-.6-3.2.5-7 2-10z"/>
+      </svg>
+      <span id="challengerBannerText">يتحداك منافس لكسر رقمه القياسي!</span>
+      <button onclick="acceptIncomingChallenge()" class="mr-2 px-3 py-1 rounded-full bg-white text-slate-900 text-[11px] font-black hover:bg-sky-100 transition">
+        اقبل التحدي الآن
+      </button>
+    </div>
+  </div>
+
+  <!-- الهيدر -->
+  <header class="w-full max-w-5xl mx-auto px-4 pt-5 pb-3 flex items-center justify-between gap-2 z-10">
+    <button onclick="goHome()" class="flex items-center gap-3 group focus:outline-none">
+      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-500/25 border border-sky-400/35 flex items-center justify-center shadow-lg group-hover:scale-105 transition glow-sky">
+        <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="currentColor" fill-opacity="0.22"/>
+        </svg>
+      </div>
+      <div class="text-right">
+        <h1 class="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-1.5 leading-none">
+          نبض التحدي
+        </h1>
+        <p class="text-[11px] text-slate-400 font-semibold mt-1">NOCTIS</p>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-2">
+      <!-- ختم حقوق NOCTIS في الهيدر -->
+      <button onclick="openCreatorModal()" class="flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-800/90 border border-sky-400/30 text-xs text-slate-100 font-extrabold transition shadow-lg group">
+        <div class="relative w-7 h-7 rounded-full overflow-hidden border border-sky-400/60 bg-slate-900 flex items-center justify-center shrink-0">
+          <img src="18024.jpg" alt="NOCTIS" onerror="handleAvatarFallback(this)" class="w-full h-full object-cover group-hover:scale-105 transition" />
+          <svg class="hidden w-4 h-4 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </div>
+        <span class="tracking-wide">NOCTIS</span>
+        <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l2.4 2.1 3.2-.2 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.1 3.2-3.1.8-1.8 2.6-3-1-3 1-1.8-2.6-3.1-.8.1-3.2L1.5 14.4l1.6-2.8-.6-3.1L5.3 6.9l1.1-3 3.2.2L12 2zm-1.1 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4 3.3 3.3z"/>
+        </svg>
+      </button>
+
+      <!-- سجل المباريات -->
+      <button onclick="openStatsModal()" title="سجل المباريات والإحصائيات"
+        class="w-10 h-10 rounded-xl glass-btn flex items-center justify-center text-slate-200 focus:outline-none">
+        <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line>
+          <line x1="12" y1="20" x2="12" y2="4"></line>
+          <line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+      </button>
+
+      <!-- كتم / تشغيل الصوت -->
+      <button id="soundToggleBtn" onclick="toggleSound()" title="كتم / تشغيل الصوت"
+        class="w-10 h-10 rounded-xl glass-btn flex items-center justify-center text-slate-200 focus:outline-none">
+        <svg id="soundOnIcon" class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundOffIcon" class="w-5 h-5 text-slate-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-3 flex flex-col justify-center">
+
+    <!-- 1. الشاشة الرئيسية -->
+    <section id="welcomeScreen" class="animate-pop space-y-5">
+
+      <!-- شريط XP والرتبة + تحدي اليوم -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="glass-card rounded-2xl p-4 flex flex-col justify-between md:col-span-1">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                </svg>
+              </div>
+              <div>
+                <div id="playerRankLabel" class="text-xs font-black text-sky-300">مبتدئ طموح</div>
+                <div id="playerLevelLabel" class="text-[11px] text-slate-400 font-bold">المستوى 1</div>
+              </div>
+            </div>
+            <span id="playerXpText" class="text-xs font-extrabold text-white tabular-nums">0 XP</span>
+          </div>
+          <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-slate-800">
+            <div id="playerXpBar" class="h-full bg-gradient-to-l from-sky-400 to-indigo-400 transition-all duration-300" style="width: 10%;"></div>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-4 flex items-center justify-between gap-3 md:col-span-2 border-indigo-400/25">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300 shrink-0 animate-float">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-black text-indigo-300 px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30">تحدي اليوم</span>
+                <span id="dailyStatusBadge" class="hidden text-[10px] font-black text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30">مكتمل</span>
+              </div>
+              <p id="dailyChallengeDesc" class="text-xs sm:text-sm font-bold text-white mt-1">
+                اكسر حاجز 240ms في تحدي "سرعة البرق" واحصل على +120 XP
+              </p>
+            </div>
+          </div>
+          <button onclick="startDailyChallenge()" class="shrink-0 px-4 py-2.5 rounded-xl bg-gradient-to-l from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white text-xs font-black shadow-lg transition active:scale-95">
+            العب الآن
+          </button>
+        </div>
+      </div>
+
+      <!-- بطاقة الترحيب وإدخال الاسم -->
+      <div class="glass-card rounded-3xl p-6 sm:p-8 text-center relative overflow-hidden">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-bold mb-3">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.4 2.1 3.2-.2 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.1 3.2-3.1.8-1.8 2.6-3-1-3 1-1.8-2.6-3.1-.8.1-3.2L1.5 14.4l1.6-2.8-.6-3.1L5.3 6.9l1.1-3 3.2.2L12 2z"/>
+          </svg>
+          NOCTIS
+        </div>
+
+        <h2 class="font-serif text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-l from-white via-sky-100 to-indigo-300 leading-tight">
+          تحت ضوء القمر.. من الأسرع؟
+        </h2>
+        <p class="mt-2.5 text-slate-400 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
+          4 اختبارات عقلية فائقة الدقة مع نظام رتب، تحدي يومي، وبطاقات HD جاهزة للمشاركة على منصة X.
+        </p>
+
+        <div class="mt-5 max-w-sm mx-auto">
+          <div class="relative flex items-center">
+            <svg class="w-5 h-5 text-slate-400 absolute right-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <input id="playerNameInput" type="text" maxlength="20" placeholder="اكتب اسمك أو لقبك للبطاقة"
+              class="w-full pr-11 pl-4 py-3 rounded-2xl bg-slate-950/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm sm:text-base font-semibold focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20 transition text-right" />
+          </div>
+        </div>
+      </div>
+
+      <!-- الأنماط الأربعة -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button onclick="startMode('reaction')"
+          class="glass-card rounded-3xl p-5 text-right group hover:border-emerald-400/50 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -left-8 -top-8 w-24 h-24 bg-emerald-500/12 rounded-full blur-2xl group-hover:bg-emerald-500/22 transition"></div>
+          <div>
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="currentColor" fill-opacity="0.2"/>
+                </svg>
+              </div>
+              <span id="best-reaction" class="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-900/90 text-emerald-300 border border-slate-700/60">--</span>
+            </div>
+            <h3 class="text-lg font-black text-white mb-1">سرعة البرق</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">اضغط فور تحول الشاشة للأخضر الزمردي (3 جولات بالميلي ثانية).</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-emerald-400 text-xs font-extrabold">
+            <span>ابدأ</span>
+            <svg class="w-4 h-4 transform group-hover:-translate-x-1 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </div>
+        </button>
+
+        <button onclick="startMode('memory')"
+          class="glass-card rounded-3xl p-5 text-right group hover:border-sky-400/50 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -left-8 -top-8 w-24 h-24 bg-sky-500/12 rounded-full blur-2xl group-hover:bg-sky-500/22 transition"></div>
+          <div>
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 group-hover:scale-110 transition">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1.5" fill="currentColor" fill-opacity="0.3"></rect>
+                </svg>
+              </div>
+              <span id="best-memory" class="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-900/90 text-sky-300 border border-slate-700/60">--</span>
+            </div>
+            <h3 class="text-lg font-black text-white mb-1">ذاكرة الفولاذ</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">احفظ تسلسل المربعات المضيئة وأعد الضغط عليها بنفس الترتيب.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-sky-400 text-xs font-extrabold">
+            <span>ابدأ</span>
+            <svg class="w-4 h-4 transform group-hover:-translate-x-1 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </div>
+        </button>
+
+        <button onclick="startMode('stroop')"
+          class="glass-card rounded-3xl p-5 text-right group hover:border-amber-400/50 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -left-8 -top-8 w-24 h-24 bg-amber-500/12 rounded-full blur-2xl group-hover:bg-amber-500/22 transition"></div>
+          <div>
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.04z"></path>
+                  <path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-4.44-2.04z"></path>
+                </svg>
+              </div>
+              <span id="best-stroop" class="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-900/90 text-amber-300 border border-slate-700/60">--</span>
+            </div>
+            <h3 class="text-lg font-black text-white mb-1">ذكاء الفرسان</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">20 ثانية: هل يطابق لون الخط معنى الكلمة؟ أسرع قرار يفوز.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-amber-400 text-xs font-extrabold">
+            <span>ابدأ</span>
+            <svg class="w-4 h-4 transform group-hover:-translate-x-1 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </div>
+        </button>
+
+        <button onclick="startMode('numbers')"
+          class="glass-card rounded-3xl p-5 text-right group hover:border-indigo-400/50 transition-all duration-300 hover:-translate-y-1.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -left-8 -top-8 w-24 h-24 bg-indigo-500/15 rounded-full blur-2xl group-hover:bg-indigo-500/25 transition"></div>
+          <div>
+            <div class="flex items-center justify-between mb-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 flex items-center justify-center text-indigo-300 group-hover:scale-110 transition">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                  <path d="M9 8h2v8"></path>
+                  <path d="M14 16h3"></path>
+                  <path d="M14 12h3"></path>
+                </svg>
+              </div>
+              <span id="best-numbers" class="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-900/90 text-indigo-300 border border-slate-700/60">جديد</span>
+            </div>
+            <h3 class="text-lg font-black text-white mb-1 flex items-center gap-1.5">
+              تتابع الأرقام
+              <span class="text-[9px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-200 border border-indigo-400/30">1-16</span>
+            </h3>
+            <p class="text-xs text-slate-400 leading-relaxed">اضغط الأرقام من 1 إلى 16 بالترتيب بأسرع زمن ودقة ممكنة.</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between text-indigo-300 text-xs font-extrabold">
+            <span>ابدأ</span>
+            <svg class="w-4 h-4 transform group-hover:-translate-x-1 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. شاشة اللعب -->
+    <section id="gameScreen" class="hidden animate-pop space-y-4">
+      <div class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <button onclick="goHome()" class="w-9 h-9 rounded-xl bg-slate-900/80 hover:bg-slate-800 flex items-center justify-center text-slate-300 transition" title="عودة">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+          <div>
+            <div id="hudModeTitle" class="text-sm font-black text-white leading-tight">سرعة البرق</div>
+            <div id="hudSubLabel" class="text-[11px] text-slate-400 font-semibold">الجولة 1 من 3</div>
+          </div>
+        </div>
+        <div class="px-3.5 py-1.5 rounded-xl bg-slate-950/80 border border-slate-700/60 flex items-center gap-2">
+          <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="hudPrimaryStat" class="text-sm font-black text-white tabular-nums">--</span>
+        </div>
+      </div>
+
+      <div class="w-full h-2 bg-slate-900/90 rounded-full overflow-hidden border border-slate-800">
+        <div id="gameProgressBar" class="h-full bg-gradient-to-l from-sky-400 to-indigo-400 transition-all duration-150" style="width: 0%;"></div>
+      </div>
+
+      <div id="gameArena" class="no-select">
+        <!-- سرعة البرق -->
+        <div id="reactionArena" class="hidden">
+          <div id="reactionPad" onpointerdown="handleReactionTap()"
+            class="w-full min-h-[320px] sm:min-h-[380px] rounded-3xl border border-slate-700/80 bg-slate-900/80 flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors duration-100 shadow-2xl">
+            <div id="reactionIconWrap" class="w-20 h-20 rounded-full bg-slate-800/80 flex items-center justify-center mb-5 text-sky-400 border border-white/10">
+              <svg class="w-10 h-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+            <h3 id="reactionMainText" class="text-2xl sm:text-4xl font-black text-white">اضغط هنا للبدء</h3>
+            <p id="reactionSubText" class="mt-2.5 text-sm sm:text-base text-slate-400 font-semibold max-w-md">
+              انتظر اللون <span class="text-emerald-400">الأخضر الزمردي</span> ثم اضغط بأقصى سرعة.
+            </p>
+            <div id="reactionRoundsRow" class="mt-6 flex items-center justify-center gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- ذاكرة الفولاذ -->
+        <div id="memoryArena" class="hidden">
+          <div class="glass-card rounded-3xl p-5 sm:p-8 flex flex-col items-center">
+            <p id="memoryStatusText" class="text-sm sm:text-base font-bold text-sky-300 mb-5 h-6">استعد لحفظ التسلسل...</p>
+            <div id="memoryGrid" class="grid grid-cols-3 gap-3 sm:gap-4 w-full max-w-[330px] aspect-square"></div>
+          </div>
+        </div>
+
+        <!-- ذكاء الفرسان -->
+        <div id="stroopArena" class="hidden">
+          <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center">
+            <p class="text-xs sm:text-sm font-bold text-slate-400 mb-3">
+              هل <span class="text-white underline decoration-amber-400/70">لون الخط</span> يطابق <span class="text-white">معنى الكلمة</span>؟
+            </p>
+            <div class="my-6 sm:my-8 min-h-[96px] flex items-center justify-center">
+              <span id="stroopWord" class="text-5xl sm:text-7xl font-black tracking-wide transition-transform duration-150">أحمر</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3.5 w-full max-w-md mt-2">
+              <button onpointerdown="handleStroopAnswer(true)"
+                class="py-4 sm:py-5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-black text-lg sm:text-xl flex items-center justify-center gap-2 transition active:scale-95">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                مطابق
+              </button>
+              <button onpointerdown="handleStroopAnswer(false)"
+                class="py-4 sm:py-5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-300 font-black text-lg sm:text-xl flex items-center justify-center gap-2 transition active:scale-95">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                مختلف
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- تتابع الأرقام (1 إلى 16) -->
+        <div id="numbersArena" class="hidden">
+          <div class="glass-card rounded-3xl p-5 sm:p-7 flex flex-col items-center">
+            <div class="flex items-center justify-between w-full max-w-[360px] mb-4 text-xs sm:text-sm font-bold">
+              <span class="text-slate-400">اضغط الرقم التالي:</span>
+              <span id="nextTargetNum" class="px-3 py-1 rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 font-black text-base tabular-nums">1</span>
+            </div>
+            <div id="numbersGrid" class="grid grid-cols-4 gap-2.5 sm:gap-3 w-full max-w-[360px] aspect-square"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. شاشة النتيجة والمشاركة -->
+    <section id="resultScreen" class="hidden animate-pop space-y-4">
+      <div class="glass-card rounded-3xl p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400/20 to-indigo-500/25 border border-sky-400/40 flex items-center justify-center text-sky-300">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                <path d="M4 22h16"></path>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+              </svg>
+            </div>
+            <div>
+              <h3 id="resultRankTitle" class="text-lg sm:text-xl font-black text-white">أسطورة التركيز</h3>
+              <p id="resultPercentile" class="text-xs sm:text-sm font-bold text-emerald-400">أفضل من 94% من اللاعبين</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="xpEarnedBadge" class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 text-xs font-black">+45 XP</span>
+            <span id="newRecordBadge" class="hidden px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-black">رقم قياسي جديد</span>
+          </div>
+        </div>
+
+        <!-- بطاقة النتيجة 1200x675 -->
+        <div class="w-full rounded-2xl overflow-hidden border border-slate-700/80 shadow-2xl bg-[#060913]">
+          <canvas id="resultCanvas" width="1200" height="675" class="w-full h-auto block"></canvas>
+        </div>
+
+        <!-- إعدادات المشاركة الخفيفة -->
+        <div class="mt-4 p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <label class="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-bold text-slate-200 select-none">
+            <input id="includeLinkToggle" type="checkbox" onchange="updateSharePreview()" class="w-4 h-4 accent-sky-400 rounded" />
+            <span>تضمين رابط التحدي في المشاركة</span>
+          </label>
+          <input id="customShareUrlInput" type="url" oninput="updateSharePreview()" placeholder="رابط مخصص (اختياري)"
+            class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/70 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" dir="ltr" />
+        </div>
+
+        <!-- أزرار المشاركة والتحميل -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+          <button onclick="shareOnX()"
+            class="w-full py-3.5 px-5 rounded-2xl bg-white hover:bg-slate-100 text-black font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition active:scale-[0.98]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+            مشاركة على X
+          </button>
+
+          <button onclick="downloadCard()"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-l from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition active:scale-[0.98]">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            تحميل البطاقة (1200×675)
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
+          <button onclick="copyShareText()"
+            class="glass-btn py-2.5 px-4 rounded-2xl text-slate-200 font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            نسخ النص الجاهز
+          </button>
+
+          <button onclick="replayCurrentMode()"
+            class="glass-btn py-2.5 px-4 rounded-2xl text-emerald-300 font-bold text-xs sm:text-sm flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            العب مجدداً
+          </button>
+        </div>
+
+        <!-- معاينة نص المشاركة -->
+        <div id="sharePreviewBox" class="mt-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/90 text-xs text-slate-300 whitespace-pre-line leading-relaxed"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- الفوتر مع ختم حقوق NOCTIS -->
+  <footer class="w-full max-w-5xl mx-auto px-4 py-4 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 z-10">
+    <button onclick="openCreatorModal()" class="flex items-center gap-2 font-bold text-slate-300 hover:text-sky-300 transition group">
+      <div class="relative w-6 h-6 rounded-full overflow-hidden border border-sky-400/50 bg-slate-900 flex items-center justify-center shrink-0">
+        <img src="18024.jpg" alt="NOCTIS" onerror="handleAvatarFallback(this)" class="w-full h-full object-cover" />
+        <svg class="hidden w-3.5 h-3.5 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </div>
+      <span>صُنع بواسطة</span>
+      <span class="text-white tracking-wide">NOCTIS</span>
+      <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2l2.4 2.1 3.2-.2 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.1 3.2-3.1.8-1.8 2.6-3-1-3 1-1.8-2.6-3.1-.8.1-3.2L1.5 14.4l1.6-2.8-.6-3.1L5.3 6.9l1.1-3 3.2.2L12 2zm-1.1 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4 3.3 3.3z"/>
+      </svg>
+    </button>
+    <p class="text-[11px] text-slate-500">نبض التحدي • NOCTIS</p>
+  </footer>
+
+  <!-- نافذة بطاقة المطور -->
+  <div id="creatorModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-6 text-center relative animate-pop border-sky-400/30">
+      <button onclick="closeCreatorModal()" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+      <div class="relative w-24 h-24 mx-auto mb-4">
+        <div class="absolute inset-0 rounded-full bg-sky-400/30 blur-md"></div>
+        <div class="relative w-24 h-24 rounded-full overflow-hidden border-2 border-sky-400/80 shadow-xl bg-slate-900 flex items-center justify-center">
+          <img src="18024.jpg" alt="NOCTIS" onerror="handleAvatarFallback(this)" class="w-full h-full object-cover" />
+          <svg class="hidden w-12 h-12 text-sky-300" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </div>
+      </div>
+      <h3 class="text-xl font-black text-white flex items-center justify-center gap-1.5 tracking-wide">
+        NOCTIS
+        <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l2.4 2.1 3.2-.2 1.1 3 2.8 1.6-.6 3.1 1.6 2.8-2.3 2.2.1 3.2-3.1.8-1.8 2.6-3-1-3 1-1.8-2.6-3.1-.8.1-3.2L1.5 14.4l1.6-2.8-.6-3.1L5.3 6.9l1.1-3 3.2.2L12 2zm-1.1 13.7l5.3-5.3-1.4-1.4-3.9 3.9-1.9-1.9-1.4 1.4 3.3 3.3z"/>
+        </svg>
+      </h3>
+      <p class="text-xs font-bold text-sky-300 mt-1">مبتكر ومطور «نبض التحدي»</p>
+      <button onclick="closeCreatorModal()" class="mt-5 w-full py-2.5 rounded-2xl bg-gradient-to-l from-sky-500 to-indigo-500 text-white text-sm font-black shadow-lg">
+        إغلاق
+      </button>
+    </div>
+  </div>
+
+  <!-- نافذة الإحصائيات وسجل المباريات -->
+  <div id="statsModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="glass-card rounded-3xl max-w-md w-full p-5 relative animate-pop border-indigo-400/30">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-black text-white flex items-center gap-2">
+          <svg class="w-5 h-5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          الإحصائيات وسجل المباريات
+        </h3>
+        <button onclick="closeStatsModal()" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div id="statsSummaryGrid" class="grid grid-cols-3 gap-2.5 mb-4 text-center"></div>
+      <div class="text-xs font-bold text-slate-400 mb-2">آخر التحديات:</div>
+      <div id="matchHistoryList" class="space-y-2 max-h-60 overflow-y-auto custom-scroll pl-1"></div>
+    </div>
+  </div>
+
+  <!-- إشعار Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 pointer-events-none z-50 px-5 py-3 rounded-2xl bg-slate-900/95 border border-sky-400/40 text-white text-sm font-bold shadow-2xl flex items-center gap-2.5">
+    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <span id="toastMessage">تم بنجاح</span>
+  </div>
+
+  <script>
+    // بديل SVG أنيق لصورة المطور عند تعذر التحميل
+    function handleAvatarFallback(imgEl) {
+      imgEl.classList.add('hidden');
+      const fallbackSvg = imgEl.nextElementSibling;
+      if (fallbackSvg) fallbackSvg.classList.remove('hidden');
+    }
+
+    const creatorImg = new Image();
+    creatorImg.crossOrigin = 'anonymous';
+    creatorImg.src = '18024.jpg';
+
+    // 1. خلفية النجوم الليلية
+    function initStarfield() {
+      const canvas = document.getElementById('starfieldCanvas');
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = Array.from({ length: 75 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.6 + 0.3,
+          a: Math.random(),
+          s: Math.random() * 0.015 + 0.004
+        }));
+      }
+      resize();
+      window.addEventListener('resize', resize);
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        stars.forEach(st => {
+          st.a += st.s;
+          const alpha = 0.25 + Math.abs(Math.sin(st.a)) * 0.7;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(226, 232, 240, ${alpha})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    // 2. احتفال Confetti
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#38bdf8', '#818cf8', '#10b981', '#facc15', '#f1f5f9'];
+      const pieces = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -20 - Math.random() * 120,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vy: 3 + Math.random() * 4,
+        vx: (Math.random() - 0.5) * 3,
+        rot: Math.random() * 360
+      }));
+      let frame = 0;
+      function tick() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += 4;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        if (frame < 130) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    // 3. المؤثرات الصوتية عبر Web Audio API
+    let soundEnabled = true;
+    let audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(freq, dur = 0.09, type = 'sine', vol = 0.12) {
+      if (!soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    const sfxClick = () => playTone(520, 0.05, 'triangle', 0.1);
+    const sfxSuccess = () => { playTone(587.33, 0.08, 'sine', 0.12); setTimeout(() => playTone(880, 0.13, 'sine', 0.12), 65); };
+    const sfxError = () => { playTone(210, 0.14, 'sawtooth', 0.09); setTimeout(() => playTone(165, 0.18, 'sawtooth', 0.09), 80); };
+    const sfxGo = () => playTone(740, 0.12, 'triangle', 0.14);
+    const sfxVictory = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => playTone(f, 0.2, 'sine', 0.12), i * 80));
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundOnIcon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('soundOffIcon').classList.toggle('hidden', soundEnabled);
+      if (soundEnabled) sfxClick();
+      showToast(soundEnabled ? 'تم تفعيل الصوت' : 'تم كتم الصوت');
+    }
+
+    // 4. التخزين المحلي، XP، الرتب، وتحدي اليوم
+    const STORE_KEY = 'pulse_noctis_store';
+    function getStore() {
+      try {
+        return JSON.parse(localStorage.getItem(STORE_KEY)) || { xp: 0, best: {}, history: [], dailyDoneDate: '' };
+      } catch {
+        return { xp: 0, best: {}, history: [], dailyDoneDate: '' };
+      }
+    }
+    function saveStore(data) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch {}
+    }
+
+    const RANKS = [
+      { min: 0, name: 'مبتدئ طموح', lvl: 1 },
+      { min: 150, name: 'متحدّي صاعد', lvl: 2 },
+      { min: 350, name: 'فارس الليل', lvl: 3 },
+      { min: 650, name: 'صياد الأرقام', lvl: 4 },
+      { min: 1000, name: 'أسطورة NOCTIS', lvl: 5 }
+    ];
+
+    function updateXpUI() {
+      const st = getStore();
+      let cur = RANKS[0], next = RANKS[1];
+      for (let i = 0; i < RANKS.length; i++) {
+        if (st.xp >= RANKS[i].min) {
+          cur = RANKS[i];
+          next = RANKS[i + 1] || null;
+        }
+      }
+      document.getElementById('playerRankLabel').textContent = cur.name;
+      document.getElementById('playerLevelLabel').textContent = `المستوى ${cur.lvl}`;
+      document.getElementById('playerXpText').textContent = `${st.xp} XP`;
+      const pct = next ? Math.min(100, Math.round(((st.xp - cur.min) / (next.min - cur.min)) * 100)) : 100;
+      document.getElementById('playerXpBar').style.width = `${Math.max(8, pct)}%`;
+
+      document.getElementById('best-reaction').textContent = st.best.reaction ? `${st.best.reaction}ms` : '--';
+      document.getElementById('best-memory').textContent = st.best.memory ? `مستوى ${st.best.memory}` : '--';
+      document.getElementById('best-stroop').textContent = st.best.stroop ? `${st.best.stroop} ن` : '--';
+      document.getElementById('best-numbers').textContent = st.best.numbers ? `${st.best.numbers}s` : 'جديد';
+
+      const today = new Date().toISOString().slice(0, 10);
+      document.getElementById('dailyStatusBadge').classList.toggle('hidden', st.dailyDoneDate !== today);
+    }
+
+    function recordMatch(mode, modeTitle, rawScore, displayScore, isLowerBetter, xpReward, dailyCheckFn) {
+      const st = getStore();
+      let isNew = false;
+      if (st.best[mode] === undefined || (isLowerBetter ? rawScore < st.best[mode] : rawScore > st.best[mode])) {
+        st.best[mode] = rawScore;
+        isNew = true;
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      let bonusXp = 0;
+      if (dailyCheckFn && dailyCheckFn(rawScore) && st.dailyDoneDate !== today) {
+        st.dailyDoneDate = today;
+        bonusXp = 120;
+        showToast('أنجزت تحدي اليوم (+120 XP)');
+      }
+      const totalXp = xpReward + bonusXp + (isNew ? 35 : 0);
+      st.xp += totalXp;
+      st.history.unshift({
+        modeTitle,
+        score: displayScore,
+        date: new Date().toLocaleDateString('ar-EG', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+      });
+      st.history = st.history.slice(0, 20);
+      saveStore(st);
+      updateXpUI();
+      return { isNew, totalXp };
+    }
+
+    const DAILY_GOALS = [
+      { mode: 'reaction', desc: 'اكسر حاجز 240ms في تحدي "سرعة البرق" واحصل على +120 XP', check: s => s <= 240 },
+      { mode: 'memory', desc: 'وصل للمستوى 6 في "ذاكرة الفولاذ" واحصل على +120 XP', check: s => s >= 6 },
+      { mode: 'stroop', desc: 'سجّل 14 نقطة أو أكثر في "ذكاء الفرسان" واحصل على +120 XP', check: s => s >= 14 },
+      { mode: 'numbers', desc: 'أنهِ تتابع الأرقام (1-16) بأقل من 18 ثانية واحصل على +120 XP', check: s => s <= 18 }
+    ];
+    function getTodayGoal() {
+      return DAILY_GOALS[Math.floor(Date.now() / 86400000) % DAILY_GOALS.length];
+    }
+    function startDailyChallenge() {
+      startMode(getTodayGoal().mode);
+    }
+
+    let incomingChallengeMode = null;
+    function checkIncomingChallenge() {
+      const p = new URLSearchParams(window.location.search);
+      const challenger = p.get('challenger');
+      const score = p.get('score');
+      const game = p.get('game');
+      if (challenger && score && game) {
+        incomingChallengeMode = game;
+        const map = { reaction: 'سرعة البرق', memory: 'ذاكرة الفولاذ', stroop: 'ذكاء الفرسان', numbers: 'تتابع الأرقام' };
+        document.getElementById('challengerBannerText').textContent = `يتحداك ${challenger} لكسر رقمه (${score}) في ${map[game] || 'نبض التحدي'}`;
+        document.getElementById('challengerBanner').classList.remove('hidden');
+      }
+    }
+    function acceptIncomingChallenge() {
+      if (incomingChallengeMode) startMode(incomingChallengeMode);
+    }
+
+    // 5. التنقل والنوافذ
+    let currentMode = null, lastResult = null, stroopTimer = null, reactionTimeout = null, numTimer = null;
+
+    function showScreen(id) {
+      ['welcomeScreen', 'gameScreen', 'resultScreen'].forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function clearTimers() {
+      if (reactionTimeout) { clearTimeout(reactionTimeout); reactionTimeout = null; }
+      if (stroopTimer) { clearInterval(stroopTimer); stroopTimer = null; }
+      if (numTimer) { clearInterval(numTimer); numTimer = null; }
+    }
+    function goHome() {
+      clearTimers(); sfxClick(); updateXpUI(); showScreen('welcomeScreen');
+    }
+    function replayCurrentMode() { if (currentMode) startMode(currentMode); }
+
+    function openCreatorModal() { sfxClick(); document.getElementById('creatorModal').classList.remove('hidden'); }
+    function closeCreatorModal() { document.getElementById('creatorModal').classList.add('hidden'); }
+
+    function openStatsModal() {
+      sfxClick();
+      const st = getStore();
+      document.getElementById('statsSummaryGrid').innerHTML = `
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+          <div class="text-lg font-black text-sky-400">${st.history.length}</div>
+          <div class="text-[10px] text-slate-400 font-bold">مباراة</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+          <div class="text-lg font-black text-indigo-300">${st.xp}</div>
+          <div class="text-[10px] text-slate-400 font-bold">XP</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
+          <div class="text-lg font-black text-emerald-400">${Object.keys(st.best).length}/4</div>
+          <div class="text-[10px] text-slate-400 font-bold">أنماط مجربة</div>
+        </div>
+      `;
+      const list = document.getElementById('matchHistoryList');
+      list.innerHTML = st.history.length === 0
+        ? `<p class="text-center text-xs text-slate-500 py-6">لا توجد مباريات مسجلة بعد.</p>`
+        : st.history.map(h => `
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800/80">
+              <div>
+                <div class="text-xs font-black text-white">${h.modeTitle}</div>
+                <div class="text-[10px] text-slate-500">${h.date}</div>
+              </div>
+              <span class="text-xs font-black text-sky-300 tabular-nums">${h.score}</span>
+            </div>
+          `).join('');
+      document.getElementById('statsModal').classList.remove('hidden');
+    }
+    function closeStatsModal() { document.getElementById('statsModal').classList.add('hidden'); }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      t.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2400);
+    }
+
+    function startMode(mode) {
+      initAudio(); sfxClick(); clearTimers();
+      currentMode = mode;
+      showScreen('gameScreen');
+      ['reactionArena', 'memoryArena', 'stroopArena', 'numbersArena'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      if (mode === 'reaction') initReactionGame();
+      if (mode === 'memory') initMemoryGame();
+      if (mode === 'stroop') initStroopGame();
+      if (mode === 'numbers') initNumbersGame();
+    }
+
+    // 6. الألعاب الأربع
+    // --- سرعة البرق ---
+    let rState = 'idle', rStartTime = 0, rTimes = [];
+    const R_TOTAL = 3;
+    function initReactionGame() {
+      document.getElementById('reactionArena').classList.remove('hidden');
+      document.getElementById('hudModeTitle').textContent = 'سرعة البرق';
+      document.getElementById('hudSubLabel').textContent = `الجولة 1 من ${R_TOTAL}`;
+      document.getElementById('hudPrimaryStat').textContent = '-- ms';
+      document.getElementById('gameProgressBar').style.width = '0%';
+      rTimes = []; renderReactionRounds(); setReactionUI('idle');
+    }
+    function renderReactionRounds() {
+      const row = document.getElementById('reactionRoundsRow'); row.innerHTML = '';
+      for (let i = 0; i < R_TOTAL; i++) {
+        const b = document.createElement('div');
+        b.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold border ' +
+          (rTimes[i] !== undefined ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300' : 'bg-slate-800/70 border-slate-700 text-slate-500');
+        b.textContent = rTimes[i] !== undefined ? `${rTimes[i]} ms` : `جولة ${i + 1}`;
+        row.appendChild(b);
+      }
+    }
+    function setReactionUI(state, customMsg = '') {
+      rState = state;
+      const pad = document.getElementById('reactionPad');
+      const mainText = document.getElementById('reactionMainText');
+      const subText = document.getElementById('reactionSubText');
+      const iconWrap = document.getElementById('reactionIconWrap');
+      pad.className = 'w-full min-h-[320px] sm:min-h-[380px] rounded-3xl border flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors duration-100 shadow-2xl ';
+      if (state === 'idle') {
+        pad.className += 'border-slate-700/80 bg-slate-900/80';
+        iconWrap.className = 'w-20 h-20 rounded-full bg-slate-800/80 flex items-center justify-center mb-5 text-sky-400 border border-white/10';
+        mainText.textContent = customMsg || 'اضغط هنا لبدء الجولة';
+        subText.textContent = 'انتظر اللون الأخضر الزمردي ثم اضغط بأقصى سرعة.';
+      } else if (state === 'waiting') {
+        pad.className += 'border-amber-400/50 bg-amber-950/60 glow-amber';
+        iconWrap.className = 'w-20 h-20 rounded-full bg-amber-500/20 flex items-center justify-center mb-5 text-amber-300 border border-amber-400/40 animate-pulse';
+        mainText.textContent = 'انتظر اللون الأخضر...';
+        subText.textContent = 'ركز نظرك ولا تستعجل.';
+      } else if (state === 'ready') {
+        pad.className += 'border-emerald-300 bg-emerald-600 glow-emerald';
+        iconWrap.className = 'w-20 h-20 rounded-full bg-white/20 flex items-center justify-center mb-5 text-white border border-white/40 scale-110 transition';
+        mainText.textContent = 'اضغط الآن'; subText.textContent = 'أسرع ما يمكنك';
+      } else if (state === 'early') {
+        pad.className += 'border-rose-400 bg-rose-950/70 animate-shake';
+        iconWrap.className = 'w-20 h-20 rounded-full bg-rose-500/20 flex items-center justify-center mb-5 text-rose-300 border border-rose-400/40';
+        mainText.textContent = 'ضغطت مبكراً'; subText.textContent = 'اضغط للمحاولة مجدداً.';
+      }
+    }
+    function handleReactionTap() {
+      if (rState === 'idle' || rState === 'early') {
+        sfxClick(); setReactionUI('waiting');
+        reactionTimeout = setTimeout(() => { rStartTime = performance.now(); sfxGo(); setReactionUI('ready'); }, 1300 + Math.random() * 2300);
+      } else if (rState === 'waiting') {
+        clearTimeout(reactionTimeout); sfxError(); setReactionUI('early');
+      } else if (rState === 'ready') {
+        const diff = Math.round(performance.now() - rStartTime);
+        sfxSuccess(); rTimes.push(diff); renderReactionRounds();
+        document.getElementById('hudPrimaryStat').textContent = `${diff} ms`;
+        document.getElementById('gameProgressBar').style.width = `${(rTimes.length / R_TOTAL) * 100}%`;
+        if (rTimes.length >= R_TOTAL) {
+          const avg = Math.round(rTimes.reduce((a, b) => a + b, 0) / rTimes.length);
+          setTimeout(() => finishReaction(avg), 350);
+        } else {
+          document.getElementById('hudSubLabel').textContent = `الجولة ${rTimes.length + 1} من ${R_TOTAL}`;
+          setReactionUI('idle', `${diff} ms — اضغط للجولة التالية`);
+        }
+      }
+    }
+    function finishReaction(avgMs) {
+      let rank = 'بداية جيدة', pct = 54, accent = '#38bdf8', grid = '🟩🟨⬛⬛⬛';
+      if (avgMs <= 195) { rank = 'أسطورة سرعة البرق'; pct = 99; accent = '#10b981'; grid = '🟩🟩🟩🟩🟩'; }
+      else if (avgMs <= 235) { rank = 'رد فعل خارق'; pct = 94; accent = '#10b981'; grid = '🟩🟩🟩🟩⬛'; }
+      else if (avgMs <= 275) { rank = 'بديهة سريعة جداً'; pct = 81; accent = '#38bdf8'; grid = '🟩🟩🟩⬛⬛'; }
+      const goal = getTodayGoal();
+      const rec = recordMatch('reaction', 'سرعة البرق', avgMs, `${avgMs}ms`, true, 40, goal.mode === 'reaction' ? goal.check : null);
+      showResult({
+        mode: 'reaction', modeTitle: 'سرعة البرق', scoreText: `${avgMs} ms`, shareScore: `${avgMs}ms`,
+        subText: `متوسط 3 جولات (${rTimes.join(' • ')} ms)`, rank, pct,
+        percentile: `أسرع من ${pct}% من اللاعبين`, accent, grid, ...rec
+      });
+    }
+
+    // --- ذاكرة الفولاذ ---
+    let mSequence = [], mPlayerIdx = 0, mLevel = 0, mAccepting = false, mTotalTaps = 0, mCorrectTaps = 0;
+    function initMemoryGame() {
+      document.getElementById('memoryArena').classList.remove('hidden');
+      document.getElementById('hudModeTitle').textContent = 'ذاكرة الفولاذ';
+      document.getElementById('hudSubLabel').textContent = 'احفظ التسلسل';
+      const grid = document.getElementById('memoryGrid'); grid.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const t = document.createElement('button');
+        t.className = 'memory-tile rounded-2xl bg-slate-800/80 border border-slate-700/80 shadow-lg focus:outline-none';
+        t.onpointerdown = () => handleMemoryTap(i, t);
+        grid.appendChild(t);
+      }
+      mSequence = []; mLevel = 0; mTotalTaps = 0; mCorrectTaps = 0; nextMemoryLevel();
+    }
+    function nextMemoryLevel() {
+      mLevel++; mPlayerIdx = 0; mAccepting = false;
+      mSequence.push(Math.floor(Math.random() * 9));
+      document.getElementById('hudPrimaryStat').textContent = `مستوى ${mLevel}`;
+      document.getElementById('gameProgressBar').style.width = `${Math.min(100, mLevel * 10)}%`;
+      document.getElementById('memoryStatusText').textContent = 'شاهد التسلسل بتركيز...';
+      const tiles = document.querySelectorAll('#memoryGrid .memory-tile');
+      const speed = Math.max(250, 500 - mLevel * 20);
+      mSequence.forEach((idx, step) => {
+        setTimeout(() => {
+          const el = tiles[idx]; if (!el) return;
+          el.classList.add('active-glow'); playTone(320 + idx * 45, 0.13, 'sine', 0.11);
+          setTimeout(() => el.classList.remove('active-glow'), speed * 0.6);
+        }, 420 + step * speed);
+      });
+      setTimeout(() => {
+        mAccepting = true;
+        document.getElementById('memoryStatusText').textContent = 'دورك الآن';
+      }, 420 + mSequence.length * speed);
+    }
+    function handleMemoryTap(idx, el) {
+      if (!mAccepting) return;
+      mTotalTaps++;
+      if (idx === mSequence[mPlayerIdx]) {
+        mCorrectTaps++;
+        el.classList.add('success-glow'); playTone(400 + idx * 50, 0.09, 'triangle', 0.1);
+        setTimeout(() => el.classList.remove('success-glow'), 170);
+        mPlayerIdx++;
+        if (mPlayerIdx >= mSequence.length) {
+          mAccepting = false; sfxSuccess();
+          document.getElementById('memoryStatusText').textContent = 'المستوى التالي...';
+          setTimeout(nextMemoryLevel, 600);
+        }
+      } else {
+        mAccepting = false; el.classList.add('error-glow'); sfxError();
+        setTimeout(() => finishMemory(Math.max(1, mLevel - 1)), 500);
+      }
+    }
+    function finishMemory(level) {
+      const acc = mTotalTaps > 0 ? Math.round((mCorrectTaps / mTotalTaps) * 100) : 100;
+      let rank = 'ذاكرة نشطة', pct = 52, accent = '#38bdf8', grid = '🟦🟦⬛⬛⬛';
+      if (level >= 10) { rank = 'عقل فولاذي أسطوري'; pct = 99; accent = '#10b981'; grid = '🟦🟦🟦🟦🟦'; }
+      else if (level >= 7) { rank = 'ذاكرة خارقة'; pct = 92; accent = '#38bdf8'; grid = '🟦🟦🟦🟦⬛'; }
+      else if (level >= 5) { rank = 'تركيز عالي الدقة'; pct = 78; accent = '#818cf8'; grid = '🟦🟦🟦⬛⬛'; }
+      const goal = getTodayGoal();
+      const rec = recordMatch('memory', 'ذاكرة الفولاذ', level, `مستوى ${level}`, false, 45, goal.mode === 'memory' ? goal.check : null);
+      showResult({
+        mode: 'memory', modeTitle: 'ذاكرة الفولاذ', scoreText: `مستوى ${level}`, shareScore: `مستوى ${level}`,
+        subText: `الدقة: ${acc}% • تسلسل ${level} مربعات`, rank, pct,
+        percentile: `أفضل من ${pct}% من اللاعبين`, accent, grid, ...rec
+      });
+    }
+
+    // --- ذكاء الفرسان ---
+    const COLORS = [
+      { name: 'أحمر', hex: '#f43f5e' },
+      { name: 'أزرق', hex: '#38bdf8' },
+      { name: 'أخضر', hex: '#10b981' },
+      { name: 'أصفر', hex: '#facc15' }
+    ];
+    let sScore = 0, sTimeLeft = 20, sIsMatch = false;
+    function initStroopGame() {
+      document.getElementById('stroopArena').classList.remove('hidden');
+      document.getElementById('hudModeTitle').textContent = 'ذكاء الفرسان';
+      document.getElementById('hudSubLabel').textContent = '20 ثانية — ركز على لون الخط';
+      sScore = 0; sTimeLeft = 20;
+      document.getElementById('hudPrimaryStat').textContent = `20s | 0 نقطة`;
+      document.getElementById('gameProgressBar').style.width = '100%';
+      nextStroopCard();
+      stroopTimer = setInterval(() => {
+        sTimeLeft--;
+        document.getElementById('hudPrimaryStat').textContent = `${sTimeLeft}s | ${sScore} نقطة`;
+        document.getElementById('gameProgressBar').style.width = `${(sTimeLeft / 20) * 100}%`;
+        if (sTimeLeft <= 0) { clearInterval(stroopTimer); finishStroop(sScore); }
+      }, 1000);
+    }
+    function nextStroopCard() {
+      const w = COLORS[Math.floor(Math.random() * COLORS.length)];
+      sIsMatch = Math.random() > 0.48;
+      const ink = sIsMatch ? w : COLORS.filter(c => c.name !== w.name)[Math.floor(Math.random() * 3)];
+      const el = document.getElementById('stroopWord');
+      el.textContent = w.name; el.style.color = ink.hex;
+      el.style.transform = 'scale(1.08)';
+      setTimeout(() => el.style.transform = 'scale(1)', 85);
+    }
+    function handleStroopAnswer(ans) {
+      if (sTimeLeft <= 0) return;
+      const arena = document.getElementById('stroopArena');
+      if (ans === sIsMatch) { sScore++; sfxSuccess(); }
+      else {
+        sScore = Math.max(0, sScore - 1); sfxError();
+        arena.classList.remove('animate-shake'); void arena.offsetWidth; arena.classList.add('animate-shake');
+      }
+      document.getElementById('hudPrimaryStat').textContent = `${sTimeLeft}s | ${sScore} نقطة`;
+      nextStroopCard();
+    }
+    function finishStroop(score) {
+      let rank = 'فارس مبتدئ', pct = 55, accent = '#f59e0b', grid = '🟨🟨⬛⬛⬛';
+      if (score >= 22) { rank = 'عبقري القرارات السريعة'; pct = 99; accent = '#10b981'; grid = '🟨🟨🟨🟨🟨'; }
+      else if (score >= 16) { rank = 'فارس الذكاء والتركيز'; pct = 91; accent = '#f59e0b'; grid = '🟨🟨🟨🟨⬛'; }
+      else if (score >= 10) { rank = 'تركيز متقدم'; pct = 75; accent = '#38bdf8'; grid = '🟨🟨🟨⬛⬛'; }
+      const goal = getTodayGoal();
+      const rec = recordMatch('stroop', 'ذكاء الفرسان', score, `${score} نقطة`, false, 45, goal.mode === 'stroop' ? goal.check : null);
+      showResult({
+        mode: 'stroop', modeTitle: 'ذكاء الفرسان', scoreText: `${score} نقطة`, shareScore: `${score} نقطة`,
+        subText: 'عدد الإجابات الصافية خلال 20 ثانية', rank, pct,
+        percentile: `أفضل من ${pct}% من اللاعبين`, accent, grid, ...rec
+      });
+    }
+
+    // --- تتابع الأرقام (1 إلى 16) ---
+    let nTarget = 1, nStart = 0, nMistakes = 0;
+    function initNumbersGame() {
+      document.getElementById('numbersArena').classList.remove('hidden');
+      document.getElementById('hudModeTitle').textContent = 'تتابع الأرقام (1-16)';
+      document.getElementById('hudSubLabel').textContent = 'اضغط بالترتيب بأسرع وقت';
+      document.getElementById('hudPrimaryStat').textContent = '0.00 s';
+      document.getElementById('gameProgressBar').style.width = '0%';
+      nTarget = 1; nMistakes = 0;
+      document.getElementById('nextTargetNum').textContent = '1';
+      const nums = Array.from({ length: 16 }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+      const grid = document.getElementById('numbersGrid'); grid.innerHTML = '';
+      nums.forEach(num => {
+        const btn = document.createElement('button');
+        btn.className = 'num-tile rounded-2xl bg-slate-800/85 hover:bg-slate-700/90 border border-slate-600/60 text-white font-black text-xl sm:text-2xl shadow-lg focus:outline-none';
+        btn.textContent = num;
+        btn.onpointerdown = () => handleNumberTap(num, btn);
+        grid.appendChild(btn);
+      });
+      nStart = 0;
+    }
+    function handleNumberTap(num, btn) {
+      if (num !== nTarget) {
+        if (num > nTarget) {
+          nMistakes++; sfxError();
+          btn.classList.add('animate-shake');
+          setTimeout(() => btn.classList.remove('animate-shake'), 300);
+        }
+        return;
+      }
+      if (nTarget === 1) {
+        nStart = performance.now();
+        numTimer = setInterval(() => {
+          document.getElementById('hudPrimaryStat').textContent = `${((performance.now() - nStart) / 1000).toFixed(2)} s`;
+        }, 50);
+      }
+      sfxClick();
+      btn.classList.add('done');
+      document.getElementById('gameProgressBar').style.width = `${(nTarget / 16) * 100}%`;
+      if (nTarget === 16) {
+        clearInterval(numTimer);
+        const totalSec = Number(((performance.now() - nStart) / 1000).toFixed(2));
+        document.getElementById('hudPrimaryStat').textContent = `${totalSec.toFixed(2)} s`;
+        setTimeout(() => finishNumbers(totalSec), 250);
+      } else {
+        nTarget++;
+        document.getElementById('nextTargetNum').textContent = nTarget;
+      }
+    }
+    function finishNumbers(sec) {
+      const accuracy = Math.max(50, Math.round((16 / (16 + nMistakes)) * 100));
+      let rank = 'تركيز جيد', pct = 58, accent = '#818cf8', grid = '🟪🟪🟪⬛⬛';
+      if (sec <= 11.5) { rank = 'عين الصقر الخارقة'; pct = 99; accent = '#10b981'; grid = '🟪🟪🟪🟪🟪'; }
+      else if (sec <= 16.5) { rank = 'سرعة مسح بصري عالية'; pct = 90; accent = '#38bdf8'; grid = '🟪🟪🟪🟪⬛'; }
+      else if (sec <= 22) { rank = 'تنظيم وتركيز ممتاز'; pct = 74; accent = '#818cf8'; grid = '🟪🟪🟪⬛⬛'; }
+      const goal = getTodayGoal();
+      const rec = recordMatch('numbers', 'تتابع الأرقام', sec, `${sec}s`, true, 50, goal.mode === 'numbers' ? goal.check : null);
+      showResult({
+        mode: 'numbers', modeTitle: 'تتابع الأرقام (1-16)', scoreText: `${sec} s`, shareScore: `${sec}s`,
+        subText: `الدقة: ${accuracy}% • الأخطاء: ${nMistakes}`, rank, pct,
+        percentile: `أسرع من ${pct}% من اللاعبين`, accent, grid, ...rec
+      });
+    }
+
+    // 7. بطاقة النتيجة 1200x675
+    function showResult(data) {
+      lastResult = data;
+      sfxVictory();
+      if (data.isNew) launchConfetti();
+      document.getElementById('resultRankTitle').textContent = data.rank;
+      document.getElementById('resultPercentile').textContent = data.percentile;
+      document.getElementById('xpEarnedBadge').textContent = `+${data.totalXp} XP`;
+      document.getElementById('newRecordBadge').classList.toggle('hidden', !data.isNew);
+      showScreen('resultScreen');
+      drawResultCard(data);
+      updateSharePreview();
+    }
+
+    function drawResultCard(data) {
+      const canvas = document.getElementById('resultCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1200, H = 675;
+
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, '#060913'); bg.addColorStop(0.55, '#0c152b'); bg.addColorStop(1, '#04060d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+      const g1 = ctx.createRadialGradient(960, 120, 20, 960, 120, 440);
+      g1.addColorStop(0, data.accent + '35'); g1.addColorStop(1, 'transparent');
+      ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)'; ctx.lineWidth = 1;
+      for (let x = 80; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 80; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 3;
+      roundRect(ctx, 40, 40, W - 80, H - 80, 34); ctx.stroke();
+
+      ctx.fillStyle = data.accent;
+      roundRect(ctx, 40, 40, W - 80, 10, 5); ctx.fill();
+
+      ctx.direction = 'rtl'; ctx.textAlign = 'right'; ctx.fillStyle = '#f1f5f9';
+      ctx.font = '900 36px Cairo, sans-serif';
+      ctx.fillText('نبض التحدي  |  NOCTIS', W - 88, 122);
+
+      ctx.fillStyle = data.accent + '25';
+      roundRect(ctx, 88, 84, 290, 54, 27); ctx.fill();
+      ctx.strokeStyle = data.accent + '90'; ctx.lineWidth = 2;
+      roundRect(ctx, 88, 84, 290, 54, 27); ctx.stroke();
+      ctx.fillStyle = data.accent; ctx.textAlign = 'center';
+      ctx.font = '800 24px Cairo, sans-serif';
+      ctx.fillText(data.modeTitle, 233, 119);
+
+      const rawName = (document.getElementById('playerNameInput').value || '').trim() || 'متحدّي';
+      ctx.fillStyle = '#94a3b8'; ctx.font = '700 26px Cairo, sans-serif';
+      ctx.fillText(`نتيجة اللاعب: ${rawName}`, W / 2, 210);
+
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 120px Cairo, sans-serif';
+      ctx.fillText(data.scoreText, W / 2, 340);
+
+      ctx.fillStyle = data.accent; ctx.font = '900 40px Cairo, sans-serif';
+      ctx.fillText(data.rank, W / 2, 412);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      roundRect(ctx, W / 2 - 260, 442, 520, 14, 7); ctx.fill();
+      ctx.fillStyle = data.accent;
+      roundRect(ctx, W / 2 - 260, 442, (520 * data.pct) / 100, 14, 7); ctx.fill();
+
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '700 24px Cairo, sans-serif';
+      ctx.fillText(`${data.percentile}  •  ${data.subText}`, W / 2, 496);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(88, 536); ctx.lineTo(W - 88, 536); ctx.stroke();
+
+      const avatarX = W - 118, avatarY = 582, avatarR = 26;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+      if (creatorImg.complete && creatorImg.naturalWidth > 0) {
+        ctx.drawImage(creatorImg, avatarX - avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
+      } else {
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(avatarX - avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
+        ctx.fillStyle = '#38bdf8'; ctx.font = '900 26px Cairo, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('N', avatarX, avatarY + 9);
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.textAlign = 'right'; ctx.fillStyle = '#f1f5f9'; ctx.font = '800 24px Cairo, sans-serif';
+      ctx.fillText('NOCTIS ✓', W - 156, 591);
+
+      const nowStr = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      ctx.textAlign = 'left'; ctx.fillStyle = '#64748b'; ctx.font = '700 22px Cairo, sans-serif';
+      ctx.fillText(nowStr, 88, 590);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    // 8. مشاركة X النظيفة (منع تكرار http نهائياً وفصل معامل url)
+    function stripAnyUrls(text) {
+      return text.replace(/https?:\/\/\S+/gi, '').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    function getSelectedShareUrl() {
+      const include = document.getElementById('includeLinkToggle').checked;
+      if (!include) return '';
+      const custom = (document.getElementById('customShareUrlInput').value || '').trim();
+      if (/^https?:\/\/\S+$/i.test(custom)) return custom;
+      try {
+        const originUrl = window.location.origin + window.location.pathname;
+        return /^https?:\/\/\S+$/i.test(originUrl) ? originUrl : '';
+      } catch {
+        return '';
+      }
+    }
+
+    function buildTweetTextOnly() {
+      if (!lastResult) return '';
+      const raw = `نبض التحدي | NOCTIS\nسجلت ${lastResult.shareScore} في تحدي "${lastResult.modeTitle}"\n${lastResult.grid}\n${lastResult.rank} (${lastResult.percentile})`;
+      return stripAnyUrls(raw);
+    }
+
+    function updateSharePreview() {
+      if (!lastResult) return;
+      const text = buildTweetTextOnly();
+      const url = getSelectedShareUrl();
+      document.getElementById('sharePreviewBox').textContent = url ? `${text}\n${url}` : text;
+    }
+
+    function shareOnX() {
+      if (!lastResult) return;
+      const text = encodeURIComponent(buildTweetTextOnly());
+      const url = getSelectedShareUrl();
+      const intent = url
+        ? `https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(url)}`
+        : `https://twitter.com/intent/tweet?text=${text}`;
+      window.open(intent, '_blank', 'noopener,noreferrer');
+    }
+
+    function downloadCard() {
+      const canvas = document.getElementById('resultCanvas');
+      const link = document.createElement('a');
+      link.download = `nabd-noctis-${currentMode || 'score'}.png`;
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
+      showToast('تم تحميل البطاقة (1200×675)');
+    }
+
+    function copyShareText() {
+      if (!lastResult) return;
+      const text = buildTweetTextOnly();
+      const url = getSelectedShareUrl();
+      const finalText = url ? `${text}\n${url}` : text;
+      const ta = document.createElement('textarea');
+      ta.value = finalText;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('تم نسخ النص الجاهز'); }
+      catch { showToast('تعذر النسخ'); }
+      document.body.removeChild(ta);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initStarfield();
+      updateXpUI();
+      document.getElementById('dailyChallengeDesc').textContent = getTodayGoal().desc;
+      checkIncomingChallenge();
+    });
+  </script>
+</body>
+</html>
