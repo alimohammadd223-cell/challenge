@@ -497,10 +497,10 @@
         <!-- إعدادات المشاركة الخفيفة -->
         <div class="mt-4 p-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <label class="flex items-center gap-2.5 cursor-pointer text-xs sm:text-sm font-bold text-slate-200 select-none">
-            <input id="includeLinkToggle" type="checkbox" onchange="updateSharePreview()" class="w-4 h-4 accent-sky-400 rounded" />
+            <input id="includeLinkToggle" type="checkbox" checked onchange="updateSharePreview()" class="w-4 h-4 accent-sky-400 rounded" />
             <span>تضمين رابط التحدي في المشاركة</span>
           </label>
-          <input id="customShareUrlInput" type="url" oninput="updateSharePreview()" placeholder="رابط مخصص (اختياري)"
+          <input id="customShareUrlInput" type="url" value="https://alimohammadd223-cell.github.io/challenge/" oninput="updateSharePreview()" placeholder="رابط مخصص (اختياري)"
             class="flex-1 min-w-[200px] px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-700/70 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" dir="ltr" />
         </div>
 
@@ -625,6 +625,8 @@
   </div>
 
   <script>
+    const DEFAULT_SHARE_URL = 'https://alimohammadd223-cell.github.io/challenge/';
+
     // بديل SVG أنيق لصورة المطور عند تعذر التحميل
     function handleAvatarFallback(imgEl) {
       imgEl.classList.add('hidden');
@@ -1302,12 +1304,7 @@
       if (!include) return '';
       const custom = (document.getElementById('customShareUrlInput').value || '').trim();
       if (/^https?:\/\/\S+$/i.test(custom)) return custom;
-      try {
-        const originUrl = window.location.origin + window.location.pathname;
-        return /^https?:\/\/\S+$/i.test(originUrl) ? originUrl : '';
-      } catch {
-        return '';
-      }
+      return DEFAULT_SHARE_URL;
     }
 
     function buildTweetTextOnly() {
